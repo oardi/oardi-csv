@@ -230,6 +230,20 @@ package too. The parsing, validation, and export behavior is unchanged.
 Once no application code imports Papa Parse directly, its separate dependency
 entries can be removed from the application.
 
+## Browser demo
+
+Run `npm ci` and then `npm run demo`. Open the local URL printed by Vite.
+The demo converts editable CSV and JSON samples or files selected on your device.
+It shows the output and any import diagnostics and includes copyable JavaScript examples.
+File contents are processed in the browser. The demo uses plain HTML, CSS and JavaScript,
+with the Vite version already installed for Vitest.
+
+The JSON export uses all keys across the rows as columns and leaves missing cells empty.
+It rejects non-finite numbers and integers outside JavaScript's safe integer range.
+Use JSON strings for large IDs that need to stay exact.
+
+Run `npm run demo:build` to create a static copy in `demo/dist/` for an HTTP server.
+
 ## Development and releases
 
 Use Node.js 24 and npm:

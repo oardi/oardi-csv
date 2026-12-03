@@ -15,13 +15,6 @@
 - [ ] **Make the `File` test reflect what it exercises.** The test named `retains duplicate-header detection across browser File chunks` changes `Papa.LocalChunkSize`, but Papa Parse disables chunking without `step` or `chunk` and reads the whole file. Rename or consolidate the case. Verify actual chunk boundaries if a streaming API is added. (`tests/csv.test.ts`)
 - [ ] **Exercise the Git install lifecycle.** The package smoke test installs a prebuilt archive with `--ignore-scripts`. Add a consumer check against a local Git fixture pinned to a commit and containing source files without `dist/`. Verify that `prepare` builds the package and that the installed ESM, CommonJS and declaration entry points resolve. (`scripts/package-smoke-test.mjs`, `package.json`)
 
-## Browser examples
-
-- [ ] **Add a small static demo for the `Csv` helper.** Use HTML, plain JavaScript and CSS custom properties with the existing package dependencies. Document how to run it locally from the README.
-    - Provide editable sample input and copyable, formatted code examples for both directions. Use `Csv.parse()` and `JSON.stringify()` for CSV → JSON, and `JSON.parse()` and `Csv.unparse()` for JSON → CSV. Show the formatted JSON or CSV output alongside the example.
-    - Let users select local CSV or JSON files with a file input. Pass CSV files directly to `Csv.parse()` and read JSON files as text before parsing. Process both entirely in the browser.
-    - Display CSV import diagnostics, invalid JSON, and file read errors next to the relevant input. Verify both conversion directions with pasted text and local files.
-
 ## Possible extensions
 
 - [ ] **Skip parser-invalid records on request.** Add an import option so records with reliably attributable errors such as `TooFewFields` or `TooManyFields` never reach `mapRow`, `validateRow` or `data`. Preserve parser diagnostics and define how to handle quote and document-wide errors without a reliable data row index.

@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>CSV Playground · @oardi/csv</title>
+		<link rel="stylesheet" href="./styles.css" />
+		<script type="module" src="./demo.js"></script>
+	</head>
+	<body>
+		<main>
+			<header class="intro">
+				<p class="package-name">@oardi/csv</p>
+				<h1>CSV Playground</h1>
+				<p>
+					Convert CSV and JSON with text or local files. Everything runs in your browser.
+				</p>
+			</header>
+
+			<section class="converter" aria-labelledby="csv-heading">
+				<h2 id="csv-heading">CSV <span>→</span> JSON</h2>
+				<form id="csv-form">
+					<div class="workspace">
+						<div class="input-panel">
+							<label for="csv-input">CSV input</label>
+							<textarea
+								id="csv-input"
+								rows="7"
+								spellcheck="false"
+								required></textarea>
+							<div class="actions">
+								<button type="submit">Convert to JSON</button>
+								<div class="file-field">
+									<label for="csv-file">Open a CSV file</label>
+									<input id="csv-file" type="file" accept=".csv,text/csv" />
+								</div>
+							</div>
+							<div class="feedback" aria-live="polite">
+								<p class="status"></p>
+								<ul class="errors"></ul>
+							</div>
+						</div>
+						<div class="output-panel">
+							<label for="json-output">JSON output</label>
+							<textarea
+								id="json-output"
+								rows="7"
+								spellcheck="false"
+								readonly></textarea>
+						</div>
+					</div>
+				</form>
+				<div class="example">
+					<div class="example-header">
+						<h3>CSV import example</h3>
+						<span class="copy-feedback" role="status"></span>
+						<button type="button" class="copy" aria-label="Copy CSV import code">
+							Copy code
+						</button>
+					</div>
+					<pre><code><span class="keyword">import</span> { Csv } <span class="keyword">from</span> <span class="string">'@oardi/csv'</span>;
+
+<span class="comment">// source can be CSV text or a File</span>
+<span class="keyword">const</span> { data, errors } = <span class="keyword">await</span> Csv.parse(source, {
+    rejectDuplicateHeaders: true,
+});
+<span class="keyword">const</span> json = JSON.stringify(data, null, 2);
+<span class="keyword">if</span> (errors.length) console.warn(errors);</code></pre>
+				</div>
+			</section>
+
+			<section class="converter" aria-labelledby="json-heading">
+				<h2 id="json-heading">JSON <span>→</span> CSV</h2>
+				<form id="json-form">
+					<div class="workspace">
+						<div class="input-panel">
+							<label for="json-input">JSON input</label>
+							<textarea
+								id="json-input"
+								rows="7"
+								spellcheck="false"
+								aria-describedby="json-hint"
+								required></textarea>
+							<p class="hint" id="json-hint">
+								Use an array of objects with scalar values. Put large IDs in quotes.
+							</p>
+							<div class="actions">
+								<button type="submit">Convert to CSV</button>
+								<div class="file-field">
+									<label for="json-file">Open a JSON file</label>
+									<input
+										id="json-file"
+										type="file"
+										accept=".json,application/json" />
+								</div>
+							</div>
+							<div class="feedback" aria-live="polite">
+								<p class="status"></p>
+								<ul class="errors"></ul>
+							</div>
+						</div>
+						<div class="output-panel">
+							<label for="csv-output">CSV output</label>
+							<textarea
+								id="csv-output"
+								rows="7"
+								spellcheck="false"
+								readonly></textarea>
+						</div>
+					</div>
+				</form>
+				<div class="example">
+					<div class="example-header">
+						<h3>CSV export example</h3>
+						<span class="copy-feedback" role="status"></span>
+						<button type="button" class="copy" aria-label="Copy CSV export code">
+							Copy code
+						</button>
+					</div>
+					<pre><code><span class="keyword">import</span> { Csv } <span class="keyword">from</span> <span class="string">'@oardi/csv'</span>;
+
+<span class="keyword">const</span> json = <span class="string">'[{"city":"Las Palmas"},{"city":"Agaete","region":"West"}]'</span>;
+<span class="keyword">const</span> rows = JSON.parse(json);
+
+<span class="comment">// Include keys that only appear in later rows.</span>
+<span class="keyword">const</span> fields = [...new Set(rows.flatMap(Object.keys))];
+<span class="keyword">const</span> data = rows.map(row =>
+    fields.map(field => (Object.hasOwn(row, field) ? row[field] : null))
+);
+<span class="keyword">const</span> csv = Csv.unparse({ fields, data }, { escapeFormulae: true });
+console.log(csv);</code></pre>
+				</div>
+			</section>
+		</main>
+	</body>
+</html>

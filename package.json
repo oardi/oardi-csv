@@ -28,6 +28,8 @@
 	"scripts": {
 		"build": "node scripts/build.mjs",
 		"prepare": "npm run build",
+		"demo": "npm run demo:build && vite preview demo --host 127.0.0.1",
+		"demo:build": "npm run build && vite build demo --base ./ --outDir dist",
 		"test": "vitest run",
 		"test:types": "tsc --project tsconfig.test.json",
 		"test:package": "node scripts/package-smoke-test.mjs",

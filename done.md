@@ -6,6 +6,15 @@
 
     Completed on 2026-12-02. Empty leading records are skipped before Papa Parse processes headers. Regression tests cover string and `File` inputs, configured empty-line behavior, custom delimiters, and quote error positions.
 
+## Browser examples
+
+- [x] **Add a small static demo for the `Csv` helper.** The demo uses HTML, plain JavaScript and CSS custom properties with the existing package dependencies. The README documents the local start and static build.
+    - Convert editable CSV samples to formatted JSON with `Csv.parse()` and `JSON.stringify()`, and JSON to CSV with `JSON.parse()` and `Csv.unparse()`. Both directions include copyable code and a result panel.
+    - Select local CSV or JSON files for processing in the browser. The demo passes CSV files directly to `Csv.parse()` and reads JSON files as text before parsing.
+    - Show CSV diagnostics, invalid JSON and file read errors next to the relevant input. Both directions were verified in Chrome with edited text and local files.
+
+    Completed on 2026-12-03. (`demo/`, `readme.md`)
+
 ## Git history
 
 ### 2026-11-28 · `bf421f2`
