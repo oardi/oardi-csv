@@ -232,6 +232,8 @@ entries can be removed from the application.
 
 ## Browser demo
 
+Open the [live demo on GitHub Pages](https://oardi.github.io/oardi-csv/).
+
 Run `npm ci` and then `npm run demo`. Open the local URL printed by Vite.
 The demo converts editable CSV and JSON samples or files selected on your device.
 It shows the output and any import diagnostics and includes copyable JavaScript examples.
@@ -243,6 +245,8 @@ It rejects non-finite numbers and integers outside JavaScript's safe integer ran
 Use JSON strings for large IDs that need to stay exact.
 
 Run `npm run demo:build` to create a static copy in `demo/dist/` for an HTTP server.
+CI deploys this directory to GitHub Pages after validation succeeds on a push to
+`main`. Set the repository's Pages source to **GitHub Actions** to enable deployment.
 
 ## Development and releases
 
