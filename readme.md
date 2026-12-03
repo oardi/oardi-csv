@@ -1,7 +1,11 @@
 # @oardi/csv
 
-Parse and export CSV with Papa Parse. Imports support required columns, row mapping,
-validation, and strict error handling in Node.js and the browser.
+Parse and export CSV with Papa Parse in Node.js and the browser.
+Use `Csv.parse()` to apply your import rules in one call.
+
+- Require specific columns and reject duplicate headers.
+- Map rows to your application's data shape and validate them before use.
+- Collect parser and import errors together or throw a `CsvParseError`.
 
 [Try the browser demo](https://oardi.github.io/oardi-csv/) to convert CSV and JSON.
 Files you select are processed in your browser.
