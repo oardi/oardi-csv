@@ -17,6 +17,7 @@
 - Run `npm ci` when setting up the checkout and `npm run validate` after changes. CI must run the same commands.
 - Validation covers the build, ESM/CommonJS types, Node/browser behavior, packed-consumer installation with dependencies, and formatting.
 - Document behavior, GitHub installs, migration, development, and releases in `readme.md`. Do not claim remote installation or CI passed without running them.
+- Update the browser demo and its examples in the same change whenever public `Csv` behavior changes. Extend the demo with examples for new `Csv` features.
 
 ## TODO archive
 
