@@ -11,7 +11,7 @@
 
 ### Documentation and validation
 
-- [ ] **Document single-column imports and update the install example.** Explain that auto-detection can report `UndetectableDelimiter` for valid one-column CSV and that an explicit delimiter allows strict imports to succeed. Update the GitHub install example, which still pins `v0.1.0`, to the current release tag after confirming it is available on GitHub. (`readme.md`)
+- [ ] **Update the install example to `v0.4.0`.** The README uses `v0.3.0`, the latest confirmed GitHub tag. Update the pin once `v0.4.0` is available on GitHub. (`readme.md`)
 - [ ] **Make the `File` test reflect what it exercises.** The test named `retains duplicate-header detection across browser File chunks` changes `Papa.LocalChunkSize`, but Papa Parse disables chunking without `step` or `chunk` and reads the whole file. Rename or consolidate the case. Verify actual chunk boundaries if a streaming API is added. (`tests/csv.test.ts`)
 - [ ] **Exercise the Git install lifecycle.** The package smoke test installs a prebuilt archive with `--ignore-scripts`. Add a consumer check against a local Git fixture pinned to a commit and containing source files without `dist/`. Verify that `prepare` builds the package and that the installed ESM, CommonJS and declaration entry points resolve. (`scripts/package-smoke-test.mjs`, `package.json`)
 

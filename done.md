@@ -15,6 +15,10 @@
 
     Completed on 2026-12-03. (`demo/`, `readme.md`)
 
+## Documentation and validation
+
+- [x] **Document single-column imports.** The README explains that auto-detection can report `UndetectableDelimiter` and that an explicit delimiter resolves this for single-column CSV. Completed on 2026-12-03. (`readme.md`)
+
 ## Git history
 
 ### 2026-11-28 · `bf421f2`
