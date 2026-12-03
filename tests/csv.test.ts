@@ -155,6 +155,128 @@ describe('Csv', () => {
 	});
 
 	describe.each(['string', 'File'] as const)('leading blank rows with %s input', input => {
+		it.each(['\n', ',,\n', '"","",""\n', '" \n ",,\r\n'])(
+			'skips the empty record %j and transforms the header once',
+			async prefix => {
+				const newline = prefix.endsWith('\r\n') ? '\r\n' : '\n';
+				const csv = `${prefix}ID,Name,Age${newline}1,Ada,36`;
+				const content = input === 'string' ? csv : new File([csv], 'people.csv');
+				const transformHeader = vi.fn((header: string) =>
+					header ? `csv_${header.toLowerCase()}` : header
+				);
+				const result = await Csv.parse(content, {
+					delimiter: prefix === '\n' ? ',' : undefined,
+					rejectDuplicateHeaders: true,
+					requiredColumns: ['csv_id', 'csv_name', 'csv_age'],
+					transformHeader,
+					errorMode: 'throw',
+				});
+
+				expect(result.data).toEqual([{ csv_id: '1', csv_name: 'Ada', csv_age: '36' }]);
+				expect(result.errors).toEqual([]);
+				expect(result.meta).toMatchObject({
+					fields: ['csv_id', 'csv_name', 'csv_age'],
+					cursor: csv.length,
+				});
+				expect(transformHeader.mock.calls).toEqual([
+					['ID', 0],
+					['Name', 1],
+					['Age', 2],
+				]);
+			}
+		);
+
+		it.each([false, true] as const)(
+			'keeps delimiter-only records with skipEmptyLines: %s',
+			async skipEmptyLines => {
+				vi.spyOn(console, 'warn').mockImplementation(() => {});
+				const csv = ',,\nid,name,age\n1,Ada,36';
+				const content = input === 'string' ? csv : new File([csv], 'people.csv');
+				const result = await Csv.parse(content, {
+					delimiter: ',',
+					skipEmptyLines,
+					rejectDuplicateHeaders: true,
+				});
+
+				expect(result.data).toEqual([]);
+				expect(result.errors).toEqual([
+					{ type: 'Schema', code: 'DuplicateHeader', message: 'Duplicate header: ' },
+				]);
+			}
+		);
+
+		it('skips a quoted empty record with skipEmptyLines: true', async () => {
+			const csv = '""\nid,name\n1,Ada';
+			const content = input === 'string' ? csv : new File([csv], 'people.csv');
+			const result = await Csv.parse(content, {
+				delimiter: ',',
+				skipEmptyLines: true,
+				transformHeader: header => header || 'unnamed',
+				errorMode: 'throw',
+			});
+
+			expect(result.data).toEqual([{ id: '1', name: 'Ada' }]);
+		});
+
+		it('preserves automatic duplicate renaming after transforming the header', async () => {
+			vi.spyOn(console, 'warn').mockImplementation(() => {});
+			const csv = ',,\nid,ID\n1,2';
+			const content = input === 'string' ? csv : new File([csv], 'people.csv');
+			const result = await Csv.parse(content, {
+				delimiter: ',',
+				transformHeader: header => `csv_${header.toLowerCase()}`,
+				errorMode: 'throw',
+			});
+
+			expect(result.data).toEqual([{ csv_id: '1', csv_id_1: '2' }]);
+			expect(result.meta.renamedHeaders).toEqual({ csv_id_1: 'csv_id' });
+		});
+
+		it('transforms the next record if the first transformed header is discarded', async () => {
+			const csv = '\nignored\nid\n1';
+			const content = input === 'string' ? csv : new File([csv], 'people.csv');
+			const result = await Csv.parse(content, {
+				delimiter: ',',
+				transformHeader: header => (header === 'ignored' ? '' : `csv_${header}`),
+				requiredColumns: ['csv_id'],
+				errorMode: 'throw',
+			});
+
+			expect(result.data).toEqual([{ csv_id: '1' }]);
+		});
+
+		it('uses the delimiter callback once after detecting line endings', async () => {
+			const body = '# comment\r\n;;\r\nid;;name\r\n1;;Ada';
+			const csv = `preamble\r\n${body}`;
+			const content = input === 'string' ? csv : new File([csv], 'people.csv');
+			const delimiter = vi.fn(function (this: CsvParseOptions, _chunk: string) {
+				return this.newline === '\r\n' ? ';;' : ',';
+			});
+			const result = await Csv.parse(content, {
+				beforeFirstChunk: chunk => chunk.slice('preamble\r\n'.length),
+				comments: '#',
+				delimiter,
+				errorMode: 'throw',
+			});
+
+			expect(delimiter).toHaveBeenCalledExactlyOnceWith(body);
+			expect(result.data).toEqual([{ id: '1', name: 'Ada' }]);
+		});
+
+		it('preserves quote error positions after skipping empty records', async () => {
+			const csv = ',\nid,name\n1,"Ada';
+			const content = input === 'string' ? csv : new File([csv], 'people.csv');
+			const result = await Csv.parse(content, { delimiter: ',' });
+
+			expect(result.errors).toEqual([
+				expect.objectContaining({
+					code: 'MissingQuotes',
+					row: 2,
+					index: csv.indexOf('Ada'),
+				}),
+			]);
+		});
+
 		it.each(['', '\n', '\n\n'])(
 			'accepts a single unnamed column after %j in collect and throw modes',
 			async prefix => {

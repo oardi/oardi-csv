@@ -66,6 +66,8 @@ const result = await Csv.parse<Person>(' ID ; Name \n001;Ada', {
 Required columns are checked after header transformation; additional columns are allowed.
 Missing columns prevent row processing. For a `File`, set `encoding` when needed.
 Papa Parse options such as `dynamicTyping`, `transform`, `header` and `skipEmptyLines` are also supported.
+With `skipEmptyLines: 'greedy'`, the first record with nonblank content supplies the column names.
+Leading records whose fields are all empty or whitespace are skipped, including quoted empty fields.
 `requiredColumns` requires header mode. Streaming, worker and download options are outside this API.
 
 ### Reject duplicate headers

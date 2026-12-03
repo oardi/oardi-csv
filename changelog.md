@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-03
+
+- fixed CSV string and browser `File` imports treating leading empty records as headers, including delimiter-only and quoted-empty records under `skipEmptyLines: 'greedy'`
+
 ## [0.3.0] - 2026-11-23
 
 - added multiple row-validation issues with optional column identifiers, preserving string validators and accepting empty or readonly issue lists

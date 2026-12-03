@@ -1,10 +1,72 @@
 import type { Dictionary, Optional } from '@oardi/ts-types';
-import type { ParseResult, UnparseConfig, UnparseObject } from 'papaparse';
+import type {
+	ParseConfig,
+	ParseResult,
+	ParseStepResult,
+	UnparseConfig,
+	UnparseObject,
+} from 'papaparse';
 import pkg from 'papaparse';
 import { CsvParseError } from './csv-parse.error.js';
 import type { CsvParseOptions, CsvParseResult, CsvValidationIssue } from './csv.types.js';
 
-const { parse, unparse } = pkg;
+const { parse, unparse, Parser } = pkg;
+
+function findEmptyPrefix(input: string, config: ParseConfig, skipEmptyLines: true | 'greedy') {
+	const { comments, delimiter, delimitersToGuess, newline, quoteChar, escapeChar, fastMode } =
+		config;
+	const dialect = {
+		comments,
+		delimiter:
+			typeof delimiter === 'function'
+				? function (this: ParseConfig, chunk: string) {
+						config.newline = this.newline;
+						return delimiter.call(config, chunk);
+					}
+				: delimiter,
+		delimitersToGuess,
+		newline,
+		quoteChar,
+		escapeChar,
+		fastMode,
+	};
+	// The outer parser has already handled the input BOM before preprocessing.
+	const probe = parse<string[]>('', {
+		...dialect,
+		beforeFirstChunk: () => input,
+		skipEmptyLines,
+		preview: 1,
+	});
+	const prefix = {
+		cursor: 0,
+		rows: 0,
+		delimiter: probe.errors.some(error => error.code === 'UndetectableDelimiter')
+			? undefined
+			: probe.meta.delimiter,
+		newline: probe.meta.linebreak as ParseConfig['newline'],
+	};
+	if (probe.data.length > 0) return prefix;
+
+	const parser = new Parser({
+		...dialect,
+		delimiter: probe.meta.delimiter,
+		newline: prefix.newline,
+		step: ({ data: [row], errors, meta }: ParseStepResult<[string[]]>) => {
+			const empty =
+				skipEmptyLines === 'greedy'
+					? row.every(value => value.trim() === '')
+					: row.length === 1 && row[0] === '';
+			if (!empty || errors.length > 0) {
+				parser.abort();
+				return;
+			}
+			prefix.cursor = meta.cursor;
+			prefix.rows++;
+		},
+	});
+	parser.parse(input, 0, false);
+	return prefix;
+}
 
 export class Csv {
 	static unparse<T>(data: T[] | UnparseObject<T>, config?: UnparseConfig): string {
@@ -22,8 +84,9 @@ export class Csv {
 			rejectDuplicateHeaders = false,
 			mapRow,
 			validateRow,
-			...config
+			...parserOptions
 		} = options;
+		const config = { header: true, skipEmptyLines: 'greedy' as const, ...parserOptions };
 		if (config.header === false && requiredColumns.length > 0) {
 			throw new TypeError('requiredColumns requires header: true.');
 		}
@@ -32,15 +95,18 @@ export class Csv {
 		}
 
 		const duplicateHeaders = new Set<string>();
+		const skipEmptyLines = config.skipEmptyLines;
 		const parsed = await new Promise<ParseResult<TRow>>((resolve, reject) => {
 			let failed = false;
+			let skippedPrefix = { cursor: 0, rows: 0 };
+			let headerPass: 'transform' | 'retained' | 'reuse' = 'transform';
 			const seenHeaders = new Set<string>();
 			// FileReader invokes parser callbacks after the Promise executor has returned.
-			const guard = <TArgs extends unknown[], TResult>(
-				callback: (...args: TArgs) => TResult,
+			const guard = <TThis, TArgs extends unknown[], TResult>(
+				callback: (this: TThis, ...args: TArgs) => TResult,
 				fallback: (...args: TArgs) => TResult
 			) =>
-				function (this: unknown, ...args: TArgs): TResult {
+				function (this: TThis, ...args: TArgs): TResult {
 					if (!failed) {
 						try {
 							return callback.apply(this, args);
@@ -55,39 +121,76 @@ export class Csv {
 				config.transformHeader || rejectDuplicateHeaders
 					? guard(
 							function (this: unknown, header: string, index: number) {
+								if (index === 0) {
+									if (headerPass === 'retained') headerPass = 'reuse';
+									seenHeaders.clear();
+								}
+								if (headerPass === 'reuse') return header;
 								const transformed = config.transformHeader
 									? config.transformHeader.call(this, header, index)
 									: header;
-								// Keep each pass separate: Papa Parse may transform skipped rows or renamed headers.
-								if (rejectDuplicateHeaders) {
-									if (index === 0) seenHeaders.clear();
-									if (seenHeaders.has(transformed))
+								if (rejectDuplicateHeaders || skippedPrefix.rows > 0) {
+									const duplicate = seenHeaders.has(transformed);
+									if (duplicate && rejectDuplicateHeaders)
 										duplicateHeaders.add(transformed);
 									seenHeaders.add(transformed);
+									// Removing a blank prefix gives the real header an extra Papa Parse pass.
+									// Renamed duplicates survive empty-line filtering too.
+									const retained =
+										skippedPrefix.rows > 0 &&
+										(skipEmptyLines === 'greedy'
+											? duplicate || transformed.trim() !== ''
+											: index > 0 || transformed !== '');
+									if (retained) headerPass = 'retained';
 								}
 								return transformed;
 							},
 							header => header
 						)
 					: undefined;
+			const beforeFirstChunk =
+				(config.header && skipEmptyLines) || config.beforeFirstChunk
+					? guard(
+							function (this: ParseConfig, input: string) {
+								const chunk = config.beforeFirstChunk?.call(this, input) ?? input;
+								if (!config.header || !skipEmptyLines || !chunk) return chunk;
+
+								// Papa Parse renames duplicates before applying skipEmptyLines.
+								const prefix = findEmptyPrefix(chunk, this, skipEmptyLines);
+								skippedPrefix = prefix;
+								this.delimiter = prefix.delimiter;
+								this.newline = prefix.newline;
+								return chunk.slice(prefix.cursor);
+							},
+							() => undefined
+						)
+					: undefined;
 
 			parse<TRow>(content, {
-				header: true,
-				skipEmptyLines: 'greedy',
 				...config,
 				delimiter:
 					typeof config.delimiter === 'function'
 						? guard(config.delimiter, () => ',')
 						: config.delimiter,
-				beforeFirstChunk:
-					config.beforeFirstChunk && guard(config.beforeFirstChunk, () => undefined),
+				beforeFirstChunk,
 				transformHeader,
 				transform: config.transform && guard(config.transform, value => value),
 				dynamicTyping:
 					typeof config.dynamicTyping === 'function'
 						? guard(config.dynamicTyping, () => false)
 						: config.dynamicTyping,
-				complete: resolve,
+				complete: result => {
+					const { cursor, rows } = skippedPrefix;
+					if (cursor > 0) {
+						result.meta.cursor += cursor;
+						for (const error of result.errors) {
+							if (error.type !== 'Quotes') continue;
+							if (error.row !== undefined) error.row += rows;
+							if (error.index !== undefined) error.index += cursor;
+						}
+					}
+					resolve(result);
+				},
 				error: reject,
 			});
 		});
