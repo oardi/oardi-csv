@@ -121,7 +121,7 @@ function setupConverter(format, target, sample, convert) {
 	void run(sample);
 }
 
-setupConverter('csv', 'json', 'id,city,region\n001,Las Palmas,North\n002,Agaete,West', csvToJson);
+setupConverter('csv', 'json', 'id,city,region\n001,Las Palmas,North\n\n002,Agaete,West', csvToJson);
 setupConverter(
 	'json',
 	'csv',

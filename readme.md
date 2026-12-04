@@ -30,7 +30,9 @@ const { data, errors } = await Csv.parse('id,name\n001,Ada');
 
 `Csv.parse()` takes a string or browser `File` and resolves to `{ data, errors, meta }`.
 By default, the first nonblank record supplies the headers, blank records are
-skipped, and values stay strings. Type arguments describe the result shape.
+skipped, and values stay strings. Omit `header` and `skipEmptyLines` or pass
+`undefined` to use their defaults of `true` and `'greedy'`. Set either option
+to `false` to disable its behavior. Type arguments describe the result shape.
 Use row validation to check values at runtime.
 
 ```ts
@@ -94,7 +96,9 @@ Use Node.js 24. Run `npm ci` and `npm run validate` locally. CI runs the same
 checks, including types, runtime tests, the packed package, and formatting.
 
 Start the demo with `npm run demo`. The static build from `npm run demo:build`
-goes to `demo/dist/`. CI deploys it to GitHub Pages after validation on `main`.
+goes to `demo/dist/`. The build disables Vite's minification to avoid a runtime
+error in the bundled Papa Parse code. CI deploys it to GitHub Pages after
+validation on `main`.
 
 Align `package.json`, both root version fields in `package-lock.json`, and the dated
 [changelog](changelog.md) entry before tagging the matching commit as `v<version>`.

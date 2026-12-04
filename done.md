@@ -2,6 +2,8 @@
 
 ## Import behavior
 
+- [x] **Apply import defaults consistently when options are `undefined`.** Completed on 2026-12-04. Omitted and explicitly undefined options use `header: true` and `skipEmptyLines: 'greedy'`. Required-column checks use the parsed headers, and explicit `false` overrides remain supported. Regression tests and the browser demo cover the defaults. (`src/csv.ts`, `tests/csv.test.ts`, `demo/`)
+
 - [x] **Skip empty records before processing headers.** With the default `skipEmptyLines: 'greedy'`, importing `,,\nid,name,age\n1,Ada,36` with `delimiter: ','` treats the first record as the header. With `rejectDuplicateHeaders: true`, it reports `DuplicateHeader` for the empty name and discards all rows. Cover delimiter-only and quoted-empty records before a valid header in both string and `File` imports. Preserve the configured empty-line behavior. (`src/csv.ts`, `tests/csv.test.ts`)
 
     Completed on 2026-12-02. Empty leading records are skipped before Papa Parse processes headers. Regression tests cover string and `File` inputs, configured empty-line behavior, custom delimiters, and quote error positions.

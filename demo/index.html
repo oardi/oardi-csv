@@ -62,6 +62,9 @@
 
 <span class="comment">// source can be CSV text or a File</span>
 <span class="keyword">const</span> { data, errors } = <span class="keyword">await</span> Csv.parse(source, {
+    <span class="comment">// Undefined options use the import defaults.</span>
+    header: undefined,
+    skipEmptyLines: undefined,
     rejectDuplicateHeaders: true,
 });
 <span class="keyword">const</span> json = JSON.stringify(data, null, 2);

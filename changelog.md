@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-04
+
+- fixed CSV imports to use the default settings when `header` or `skipEmptyLines` is explicitly `undefined`
+- fixed a Papa Parse runtime error in the browser demo by disabling Vite minification
+
 ## [0.4.0] - 2026-12-03
 
 - fixed CSV string and browser `File` imports treating leading empty records as headers, including delimiter-only and quoted-empty records under `skipEmptyLines: 'greedy'`

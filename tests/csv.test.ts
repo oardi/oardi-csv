@@ -8,8 +8,15 @@ import Papa from 'papaparse';
 afterEach(() => vi.restoreAllMocks());
 
 describe('Csv', () => {
-	it('reads headers, quoted fields and skips blank or whitespace-only rows by default', async () => {
-		const result = await Csv.parse('id,name\n001,"Ada, Lovelace"\n\n  \n002,Grace\n');
+	it.each([
+		['omitted options', {}],
+		['header: undefined', { header: undefined }],
+		['skipEmptyLines: undefined', { skipEmptyLines: undefined }],
+	])('reads headers, quoted fields and skips empty records with %s', async (_label, options) => {
+		const result = await Csv.parse('id,name\n001,"Ada, Lovelace"\n\n  \n002,Grace\n', {
+			...options,
+			requiredColumns: ['id'],
+		});
 
 		expect(result.data).toEqual([
 			{ id: '001', name: 'Ada, Lovelace' },
@@ -30,7 +37,7 @@ describe('Csv', () => {
 		expect(result.errors).toEqual([]);
 	});
 
-	it('allows overriding the empty-line default', async () => {
+	it('allows disabling headers and empty-line skipping', async () => {
 		const result = await Csv.parse<string[], string[]>('Ada,36\n\nGrace,40', {
 			header: false,
 			delimiter: ',',

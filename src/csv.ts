@@ -79,23 +79,23 @@ export class Csv {
 		options: CsvParseOptions<T, TRow> = {}
 	): Promise<CsvParseResult<T>> {
 		const {
+			header = true,
+			skipEmptyLines = 'greedy',
 			errorMode = 'collect',
 			requiredColumns = [],
 			rejectDuplicateHeaders = false,
 			mapRow,
 			validateRow,
-			...parserOptions
+			...config
 		} = options;
-		const config = { header: true, skipEmptyLines: 'greedy' as const, ...parserOptions };
-		if (config.header === false && requiredColumns.length > 0) {
+		if (header === false && requiredColumns.length > 0) {
 			throw new TypeError('requiredColumns requires header: true.');
 		}
-		if (config.header === false && rejectDuplicateHeaders) {
+		if (header === false && rejectDuplicateHeaders) {
 			throw new TypeError('rejectDuplicateHeaders requires header: true.');
 		}
 
 		const duplicateHeaders = new Set<string>();
-		const skipEmptyLines = config.skipEmptyLines;
 		const parsed = await new Promise<ParseResult<TRow>>((resolve, reject) => {
 			let failed = false;
 			let skippedPrefix = { cursor: 0, rows: 0 };
@@ -149,11 +149,11 @@ export class Csv {
 						)
 					: undefined;
 			const beforeFirstChunk =
-				(config.header && skipEmptyLines) || config.beforeFirstChunk
+				(header && skipEmptyLines) || config.beforeFirstChunk
 					? guard(
 							function (this: ParseConfig, input: string) {
 								const chunk = config.beforeFirstChunk?.call(this, input) ?? input;
-								if (!config.header || !skipEmptyLines || !chunk) return chunk;
+								if (!header || !skipEmptyLines || !chunk) return chunk;
 
 								// Papa Parse renames duplicates before applying skipEmptyLines.
 								const prefix = findEmptyPrefix(chunk, this, skipEmptyLines);
@@ -168,6 +168,8 @@ export class Csv {
 
 			parse<TRow>(content, {
 				...config,
+				header,
+				skipEmptyLines,
 				delimiter:
 					typeof config.delimiter === 'function'
 						? guard(config.delimiter, () => ',')
